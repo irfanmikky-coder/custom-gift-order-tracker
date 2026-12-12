@@ -56,4 +56,4 @@ The built-in rate limiter is process-local. For multiple backend instances, repl
 - Status changes are written transactionally with history.
 - Rate limits return 429.
 
-The current `npm test` command performs a Node.js syntax check. It is not a substitute for Firebase Emulator integration tests or a live security review.
+The current `npm test` command runs eight Node.js HTTP-level tests against an injected in-memory Firestore/auth test double. They cover health, missing/non-admin/admin authentication, order input validation, tracking-token hashing, public tracking privacy, unknown tracking codes and transactional status updates. These tests do not connect to Firebase or prove production IAM/rules behavior; Firebase Emulator integration tests and a live security review are still required.
