@@ -42,7 +42,7 @@ function CreateOrder() {
             <textarea id="created-tracking-code" className="form-input" readOnly value={created.trackingCode} rows={3} />
           </div>
           <button className="btn btn-primary" type="button" onClick={() => { navigator.clipboard?.writeText(created.trackingCode); toast.success('Tracking code copied.'); }}><Copy size={18} /> Copy tracking code</button>
-          <p style={{ marginTop: '1rem' }}><Link to={'/track/' + created.trackingCode}>Track this order</Link></p>
+          <p style={{ marginTop: '1rem' }}><Link to="/track">Track this order</Link></p>
           <p style={{ color: 'var(--text-secondary)' }}>Anyone with this code can view limited order progress. Keep it private.</p>
           <button className="btn btn-secondary" type="button" onClick={() => { setCreated(null); setFormData({ customerName: '', phoneNumber: '', customerEmail: '', product: '', designNotes: '', additionalNotes: '', deliveryDate: '' }); }}>Place another order</button>
         </div>

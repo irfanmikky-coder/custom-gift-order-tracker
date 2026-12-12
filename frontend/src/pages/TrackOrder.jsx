@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 
 export default function TrackOrder() {
-  const { code: routeCode } = useParams();
-  const [code, setCode] = useState(routeCode || '');
+  const [code, setCode] = useState('');
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,10 +22,6 @@ export default function TrackOrder() {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (routeCode) lookup(routeCode);
-  }, [routeCode, lookup]);
 
   function handleSubmit(event) {
     event.preventDefault();

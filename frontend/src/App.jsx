@@ -39,7 +39,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<CreateOrder />} />
           <Route path="/track" element={<TrackOrder />} />
-          <Route path="/track/:code" element={<TrackOrder />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin" element={<AdminLayout />}>

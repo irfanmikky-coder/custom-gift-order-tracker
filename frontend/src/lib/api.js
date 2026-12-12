@@ -17,7 +17,7 @@ async function request(path, options = {}, authenticated = false) {
 
 export const api = {
   createOrder: (data) => request('/orders', { method: 'POST', body: JSON.stringify(data) }),
-  trackOrder: (code) => request('/track/' + encodeURIComponent(code.trim())),
+  trackOrder: (code) => request('/track', { method: 'POST', body: JSON.stringify({ code: code.trim() }) }),
   getOrders: () => request('/admin/orders', {}, true),
   getOrderById: (id) => request('/admin/orders/' + encodeURIComponent(id), {}, true),
   updateOrderStatus: (id, status) => request('/admin/orders/' + encodeURIComponent(id) + '/status', {

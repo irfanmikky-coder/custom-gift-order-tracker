@@ -124,7 +124,10 @@ app.post('/api/orders', publicWriteLimit, async (req, res, next) => {
     }
     if (!/^[0-9+()\-\s]{7,30}$/.test(phoneNumber)) return res.status(400).json({ error: 'Enter a valid phone number.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(estimatedDeliveryDate) || Number.isNaN(Date.parse(estimatedDeliveryDate + 'T00:00:00Z'))) {
+    const parsedDeliveryDate = new Date(estimatedDeliveryDate + 'T00:00:00.000Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(estimatedDeliveryDate) ||
+        Number.isNaN(parsedDeliveryDate.getTime()) ||
+        parsedDeliveryDate.toISOString().slice(0, 10) !== estimatedDeliveryDate) {
       return res.status(400).json({ error: 'Enter a valid delivery date.' });
     }
 
@@ -145,9 +148,9 @@ app.post('/api/orders', publicWriteLimit, async (req, res, next) => {
   }
 });
 
-app.get('/api/track/:code', trackingLimit, async (req, res, next) => {
+app.post('/api/track', trackingLimit, async (req, res, next) => {
   try {
-    const code = req.params.code;
+    const code = cleanText(req.body?.code, 100);
     if (!/^[A-Za-z0-9_-]{40,50}$/.test(code)) return res.status(404).json({ error: 'Order not found.' });
     const hash = crypto.createHash('sha256').update(code).digest('hex');
     const snapshot = await db.collection('orders').where('trackingCodeHash', '==', hash).limit(1).get();
