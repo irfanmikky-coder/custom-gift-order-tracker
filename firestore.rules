@@ -1,0 +1,14 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All app data is accessed through the trusted backend using Firebase Admin SDK.
+    // Browser clients, including anonymous customers, cannot access order documents.
+    match /orders/{orderId} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

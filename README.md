@@ -1,84 +1,69 @@
 # Custom Gift Order Tracker
 
-A full-stack web application for managing custom gift orders, monitoring production progress, and keeping order information organized.
+A React + Firebase application for custom gift order intake and production tracking. The secure API can run locally as Express and in production as a Netlify Function, keeping the frontend and API on one free hosting site.
 
-## Features
+## Customer and administrator access
 
-- **Dashboard:** View order analytics and charts.
-- **Order management:** Create, view, and filter custom gift orders.
-- **Production tracking:** Follow each order's progress through its status timeline.
-- **CSV export:** Download order information for reporting.
-- **Print support:** Print individual order details.
+- Customers submit orders without creating an account.
+- Each new order receives a private, high-entropy tracking code shown once after submission.
+- Customers can use that code to view limited progress information only.
+- Administrators sign in with Firebase Authentication and are separately allowlisted by Firebase UID on the backend.
+- The browser never reads or writes Firestore directly in the secure version. The trusted API uses Firebase Admin SDK.
 
-## Technology Stack
+## Project structure
 
-| Area | Technologies |
-|---|---|
-| Frontend | React 19, Vite, React Router |
-| Backend | Node.js, Express |
-| Database | Firebase Firestore |
-| Charts | Recharts |
-| Notifications and icons | React Hot Toast, Lucide React |
+- frontend/: React + Vite customer and admin interfaces.
+- backend/: local Express API, Firebase Admin SDK integration, Netlify Function and tests.
+- netlify.toml: free Netlify frontend + serverless API build/routing configuration.
+- firestore.rules: denies direct client access to Firestore.
+- docs/SECURITY_IMPLEMENTATION.md: setup, migration and verification notes.
 
-## Project Structure
+## Local development
 
-```text
-custom-gift-order-tracker/
-├── frontend/   # React + Vite application
-├── backend/    # Express server and health-check endpoint
-├── README.md
-├── README-Project.md
-└── DeploymentGuide.md
-```
+Prerequisites: Node.js 20+ and a Firebase project with Firestore and Email/Password Authentication enabled.
 
-## Getting Started
+1. Copy frontend/.env.example to frontend/.env and fill in the Firebase web configuration. Set VITE_API_URL to http://localhost:5000/api for local Express development.
+2. Copy backend/.env.example to backend/.env. Configure a Firebase service-account JSON value, admin UID allowlist and allowed frontend origin. Keep backend secrets private.
+3. In backend/, run npm ci, then npm start.
+4. In frontend/, run npm ci, then npm run dev.
 
-### Prerequisites
+The backend uses FIREBASE_SERVICE_ACCOUNT_JSON for local service-account credentials or Application Default Credentials where configured. Never commit either credential form.
 
-- Node.js and npm
-- A Firebase project with Firestore enabled
+## Free Netlify deployment
 
-### 1. Configure Firebase
+The root netlify.toml builds the frontend and deploys backend/netlify/functions/api.js as the /api/* serverless API. In Netlify, set the six VITE_FIREBASE_* web configuration values for the build and set FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_UIDS and ALLOWED_ORIGINS for Functions runtime. Leave VITE_API_URL unset so the frontend calls the same-origin /api endpoint. See DeploymentGuide.md for the complete setup.
 
-Create a Firebase project and configure the frontend environment variables using the variable names documented in `frontend/.env.example`. Keep private credentials out of Git and never commit a real `.env` file.
+Netlify Free includes Functions within its published usage limits. Keep auto-recharge disabled to maintain a strict $0 hosting budget.
 
-### 2. Start the frontend
+## Security notes
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Read docs/SECURITY_IMPLEMENTATION.md before configuring Firebase or hosting. Do not apply Firestore rules until the secure frontend and API are deployed and verified. The Admin SDK bypasses Firestore client rules.
 
-### 3. Start the backend
+Existing legacy orders remain in the same collection and visible to allowlisted admins. They do not have private tracking tokens. Do not generate replacement tokens for existing orders without independently verifying the customer.
 
-In a second terminal:
+## Quality checks
+
+Run backend unit tests from backend/:
 
 ```bash
-cd backend
-npm install
-npm start
+npm ci
+npm test
 ```
 
-The frontend and backend run as separate processes. Use the local URLs printed by the development server and backend when they start.
-
-## Build and Quality Checks
-
-From the frontend directory:
+Run frontend checks from frontend/:
 
 ```bash
-npm run build
+npm ci
 npm run lint
+npm run build
 ```
 
-The backend package currently does not define an automated test suite.
+The Firebase Emulator integration suite verifies real Firebase Auth token validation, Firestore persistence and the checked-in Firestore rules. From the repository root, run:
 
-## Deployment
+```bash
+npx firebase-tools emulators:exec --project demo-gift-order-tracker --only auth,firestore "cd backend && npm run test:integration"
+```
 
-Deployment instructions are maintained separately in [DeploymentGuide.md](./DeploymentGuide.md). This README describes local development and does not imply that a new deployment has been performed.
+The emulator suite uses only the local demo project and must not be pointed at production. GitHub Actions runs frontend checks, backend unit tests, dependency audit and emulator integration tests.
 
-## Project
-
-Created as a practical full-stack project to manage custom gift orders and production status.
-
-- **GitHub:** [irfanmikky-coder](https://github.com/irfanmikky-coder)
+Passing tests do not prove production IAM, Firebase Console settings or hosting secrets are correct. Verify those before applying rules or switching the production site.

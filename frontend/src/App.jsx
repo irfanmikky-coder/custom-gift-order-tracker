@@ -1,81 +1,57 @@
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate, Outlet } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { LayoutDashboard, PlusCircle, List, Settings } from 'lucide-react';
+import { LayoutDashboard, List, LogOut } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
 import CreateOrder from './pages/CreateOrder';
 import OrdersList from './pages/OrdersList';
 import OrderDetails from './pages/OrderDetails';
+import AdminLogin from './pages/AdminLogin';
+import TrackOrder from './pages/TrackOrder';
+import RequireAdmin from './components/RequireAdmin';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 
-function Sidebar() {
+function AdminSidebar() {
   const location = useLocation();
-
-  const navItems = [
-    { path: '/', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-    { path: '/orders/create', label: 'Create Order', icon: <PlusCircle size={20} /> },
-    { path: '/orders', label: 'Orders List', icon: <List size={20} /> },
+  const { signOut } = useAuth();
+  const items = [
+    { path: '/admin', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
+    { path: '/admin/orders', label: 'Orders', icon: <List size={20} /> }
   ];
-
   return (
     <aside className="sidebar">
-      <div>
-        <h2 style={{ background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.75rem', marginBottom: '2rem' }}>
-          GiftTrack
-        </h2>
-      </div>
+      <h2 style={{ background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.75rem', marginBottom: '2rem' }}>GiftTrack Admin</h2>
       <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        {navItems.map((item) => (
-          <Link
-            key={item.path}
-            to={item.path}
-            className={`nav-link ${location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path)) ? 'active' : ''}`}
-          >
-            {item.icon}
-            {item.label}
-          </Link>
-        ))}
+        {items.map((item) => <Link key={item.path} to={item.path} className={'nav-link ' + (location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path)) ? 'active' : '')}>{item.icon}{item.label}</Link>)}
       </nav>
-      <div style={{ marginTop: 'auto' }}>
-        <Link to="#" className="nav-link">
-          <Settings size={20} />
-          Settings
-        </Link>
-      </div>
+      <button className="nav-link" style={{ marginTop: 'auto', background: 'transparent', border: 0, cursor: 'pointer', textAlign: 'left' }} onClick={() => signOut()}><LogOut size={20} /> Sign out</button>
     </aside>
   );
 }
 
-function App() {
-  return (
-    <Router>
-      <div className="app-container">
-        <Sidebar />
-        <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="animate-fade-in" style={{ flex: 1 }}>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/orders/create" element={<CreateOrder />} />
-              <Route path="/orders/:id" element={<OrderDetails />} />
-              <Route path="/orders" element={<OrdersList />} />
-            </Routes>
-          </div>
-          <footer className="no-print" style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-            <p>Custom Gift Order Fulfillment & Design Status Tracker - Paper Plane Internship Project</p>
-          </footer>
-        </main>
-      </div>
-      <Toaster 
-        position="bottom-right" 
-        toastOptions={{ 
-          style: { 
-            background: 'var(--bg-glass)', 
-            backdropFilter: 'blur(10px)',
-            color: 'var(--text-primary)', 
-            border: '1px solid rgba(255,255,255,0.1)' 
-          } 
-        }} 
-      />
-    </Router>
-  );
+function AdminLayout() {
+  return <div className="app-container"><AdminSidebar /><main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}><div className="animate-fade-in" style={{ flex: 1 }}><Outlet /></div><footer className="no-print" style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Custom Gift Order Tracker — Administrator</footer></main></div>;
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<CreateOrder />} />
+          <Route path="/track" element={<TrackOrder />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="orders" element={<OrdersList />} />
+              <Route path="orders/:id" element={<OrderDetails />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <Toaster position="bottom-right" toastOptions={{ style: { background: 'var(--bg-glass)', backdropFilter: 'blur(10px)', color: 'var(--text-primary)', border: '1px solid rgba(255,255,255,0.1)' } }} />
+      </Router>
+    </AuthProvider>
+  );
+}

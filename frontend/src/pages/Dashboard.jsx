@@ -59,7 +59,7 @@ function Dashboard() {
     }));
 
   const recentActivity = orders
-    .flatMap(order => (order.history || []).map(entry => ({ ...entry, orderId: order.id, customerName: order.customerName })))
+    .flatMap(order => (order.history || []).map(entry => ({ ...entry, orderId: order.orderId || order.id, customerName: order.customerName })))
     .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
     .slice(0, 5);
 
@@ -185,7 +185,7 @@ function Dashboard() {
               <tbody>
                 {orders.slice(0, 5).map(order => (
                   <tr key={order.id}>
-                    <td style={{ fontWeight: 600 }}>{order.id}</td>
+                    <td style={{ fontWeight: 600 }}>{order.orderId || order.id}</td>
                     <td>{order.customerName}</td>
                     <td>
                       <span className={`status-badge ${order.status === 'Delivered' ? 'done' : order.status.includes('Design') ? 'pending' : 'progress'}`}>
