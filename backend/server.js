@@ -124,7 +124,7 @@ app.post('/api/orders', publicWriteLimit, async (req, res, next) => {
     if (!customerName || !phoneNumber || !productType || !estimatedDeliveryDate) {
       return res.status(400).json({ error: 'Name, phone, product and delivery date are required.' });
     }
-    if (!/^[0-9+()\-\s]{7,30}$/.test(phoneNumber)) return res.status(400).json({ error: 'Enter a valid phone number.' });
+    if (!/^[0-9+()\-\s]{7,30}$/.test(phoneNumber) || (phoneNumber.match(/[0-9]/g) || []).length < 7) return res.status(400).json({ error: 'Enter a valid phone number.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
     const parsedDeliveryDate = new Date(estimatedDeliveryDate + 'T00:00:00.000Z');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(estimatedDeliveryDate) ||
@@ -207,7 +207,8 @@ app.patch('/api/admin/orders/:id/status', adminReadLimit, requireAdmin, async (r
       const current = snapshot.data();
       const now = new Date().toISOString();
       const oldStatus = current.status || 'Design Received';
-      const history = [...(Array.isArray(current.history) ? current.history : []), {
+      const previousHistory = Array.isArray(current.history) ? current.history : [];
+      const history = [...previousHistory.slice(-99), {
         status, timestamp: now, message: 'Status changed from ' + oldStatus + ' to ' + status
       }];
       transaction.update(ref, { status, updatedAt: now, history });
