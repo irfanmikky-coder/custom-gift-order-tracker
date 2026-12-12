@@ -123,6 +123,17 @@ test('customer order is persisted in Firestore and tracking exposes no private d
     '/databases/(default)/documents/orders/' + created.body.data.id
   );
   assert.equal(directRead.status, 403, 'Firestore rules must deny unauthenticated browser reads');
+
+  const directWrite = await fetch(
+    'http://' + firestoreHost + '/v1/projects/' + projectId +
+    '/databases/(default)/documents/orders?documentId=unauthorized-browser-write',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { attempt: { stringValue: 'must be denied' } } })
+    }
+  );
+  assert.equal(directWrite.status, 403, 'Firestore rules must deny unauthenticated browser writes');
 });
 
 test('administrator can update an order through the backend and persist status history', async () => {
