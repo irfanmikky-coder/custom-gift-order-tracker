@@ -4,7 +4,6 @@ const express = require('express');
 const crypto = require('node:crypto');
 const admin = require('firebase-admin');
 
-const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const STATUSES = ['Design Received', 'Client Approval', 'Printing/Engraving', 'Packaging', 'Quality Check', 'Dispatch', 'Delivered'];
 
@@ -20,9 +19,13 @@ function initializeFirebaseAdmin() {
   admin.initializeApp({ credential: admin.credential.applicationDefault() });
 }
 
-initializeFirebaseAdmin();
-const db = admin.firestore();
-app.disable('x-powered-by');
+function createApp(options = {}) {
+  if (!options.db || !options.auth) initializeFirebaseAdmin();
+  const app = express();
+  const db = options.db || admin.firestore();
+  const auth = options.auth || admin.auth();
+
+  app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map((v) => v.trim()).filter(Boolean);
@@ -79,7 +82,7 @@ async function requireAdmin(req, res, next) {
   const match = (req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'Authentication required.' });
   try {
-    const decoded = await admin.auth().verifyIdToken(match[1], true);
+    const decoded = await auth.verifyIdToken(match[1], true);
     if (!ADMIN_UIDS.has(decoded.uid)) return res.status(403).json({ error: 'Administrator access required.' });
     req.admin = { uid: decoded.uid };
     next();
@@ -228,4 +231,12 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: status === 500 ? 'An unexpected server error occurred.' : error.message });
 });
 
-app.listen(PORT, () => console.log('Gift order API listening on port ' + PORT));
+  return app;
+}
+
+if (require.main === module) {
+  const app = createApp();
+  app.listen(PORT, () => console.log('Gift order API listening on port ' + PORT));
+}
+
+module.exports = { createApp };
