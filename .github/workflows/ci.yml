@@ -35,7 +35,7 @@ jobs:
   backend:
     permissions:
       contents: write
-    name: Backend syntax check
+    name: Backend tests and security audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,6 +76,6 @@ jobs:
       - name: Enforce backend dependency audit
         run: npm audit --audit-level=moderate
         working-directory: backend
-      - name: Check backend syntax
+      - name: Run backend security tests
         run: npm test
         working-directory: backend
