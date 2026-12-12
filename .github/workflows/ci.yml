@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   frontend:
@@ -60,6 +60,20 @@ jobs:
             backend/npm-audit.json
           if-no-files-found: error
           retention-days: 7
+      - name: Commit refreshed backend lockfile to security branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Backend lockfile is already current."
+          else
+            git commit -m "chore: refresh backend dependency lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Enforce backend dependency audit
+        run: npm audit --audit-level=moderate
+        working-directory: backend
       - name: Check backend syntax
         run: npm test
         working-directory: backend
