@@ -80,5 +80,5 @@ jobs:
         run: npm run test:unit
         working-directory: backend
       - name: Run Firebase Auth and Firestore Emulator integration tests
-        run: npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-gift-order-tracker "npm run test:integration"
+        run: npx --yes firebase-tools@14 --config ../firebase.json emulators:exec --only auth,firestore --project demo-gift-order-tracker "npm run test:integration"
         working-directory: backend
