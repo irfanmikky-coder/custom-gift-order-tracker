@@ -12,7 +12,7 @@
 
 Install backend dependencies with `npm install`; the server loads local values from `backend/.env` through dotenv. Set these environment variables on the backend host:
 
-- FIREBASE_SERVICE_ACCOUNT_JSON: complete Firebase service-account JSON, stored as a private secret. Grant the service account only the Firestore data access and Firebase Authentication verification permissions it needs (Cloud Datastore User and Firebase Authentication Admin, or your organization's approved equivalent).
+- FIREBASE_SERVICE_ACCOUNT_JSON: complete Firebase service-account JSON, stored as a private secret. Grant the service account only the Firestore data access it needs (Cloud Datastore User, or your organization's approved equivalent). Token verification does not require granting Firebase Authentication Admin when the backend only verifies ID tokens.
 - ADMIN_UIDS: comma-separated Firebase Authentication UIDs permitted to administer orders.
 - ALLOWED_ORIGINS: exact frontend origins, comma-separated.
 - TRUST_PROXY=1 when hosted behind a trusted proxy.
