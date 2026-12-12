@@ -10,7 +10,8 @@ This branch changes the application from direct browser-to-Firestore access to a
 2. In Authentication > Sign-in method, enable Email/Password.
 3. Confirm the administrator account exists in Authentication > Users and copy its UID.
 4. Create or select a backend service account. Grant only the Firestore data access required by the application (for example, Cloud Datastore User / `roles/datastore.user`, subject to your organization's IAM policy).
-5. Keep the service-account JSON private. Never put it in the repository, Netlify variables, or frontend `VITE_*` variables.
+5. Grant the backend service account Firebase Authentication Viewer (`roles/firebaseauth.viewer`) so the API can verify ID tokens with revocation checking without granting broad Authentication administration access.
+6. Keep the service-account JSON private. Never put it in the repository, Netlify variables, or frontend `VITE_*` variables.
 
 Do not change production Firestore rules yet.
 
