@@ -4,11 +4,13 @@ services:
     env: node
     plan: free
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.12.0
       - key: TRUST_PROXY
         value: "1"
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
