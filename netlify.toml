@@ -3,6 +3,9 @@
   command = "npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci"
   publish = "frontend/dist"
 
+[build.environment]
+  NODE_VERSION = "22"
+
 [functions]
   directory = "backend/netlify/functions"
   node_bundler = "esbuild"
