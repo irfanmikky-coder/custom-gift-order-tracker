@@ -76,6 +76,9 @@ jobs:
       - name: Enforce backend dependency audit
         run: npm audit --audit-level=moderate
         working-directory: backend
-      - name: Run backend security tests
-        run: npm test
+      - name: Run backend unit tests
+        run: npm run test:unit
+        working-directory: backend
+      - name: Run Firebase Auth and Firestore Emulator integration tests
+        run: npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-gift-order-tracker "npm run test:integration"
         working-directory: backend
