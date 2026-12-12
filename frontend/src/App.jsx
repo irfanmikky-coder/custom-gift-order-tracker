@@ -8,7 +8,8 @@ import OrderDetails from './pages/OrderDetails';
 import AdminLogin from './pages/AdminLogin';
 import TrackOrder from './pages/TrackOrder';
 import RequireAdmin from './components/RequireAdmin';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 
 function AdminSidebar() {
   const location = useLocation();
