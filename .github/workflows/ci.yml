@@ -33,9 +33,7 @@ jobs:
         working-directory: frontend
 
   backend:
-    permissions:
-      contents: write
-    name: Backend tests and security audit
+    name: Backend tests and dependency audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,40 +42,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - name: Install backend dependencies and refresh lockfile
-        run: npm install
+      - name: Install backend dependencies from lockfile
+        run: npm ci
         working-directory: backend
-      - name: Apply compatible backend dependency security updates
-        run: npm audit fix
-        working-directory: backend
-      - name: Capture backend dependency audit
-        run: npm audit --json > npm-audit.json || true
-        working-directory: backend
-      - name: Upload generated backend lockfile and audit report
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-dependency-review
-          path: |
-            backend/package-lock.json
-            backend/npm-audit.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Commit refreshed backend lockfile to security branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Backend lockfile is already current."
-          else
-            git commit -m "chore: refresh backend dependency lockfile"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-      - name: Enforce backend dependency audit
+      - name: Audit backend dependencies
         run: npm audit --audit-level=moderate
         working-directory: backend
       - name: Run backend unit tests
-        run: npm run test:unit
+        run: npm test
         working-directory: backend
       - name: Run Firebase Auth and Firestore Emulator integration tests
         run: npx --yes firebase-tools@14 --config ../firebase.json emulators:exec --only auth,firestore --project demo-gift-order-tracker "npm run test:integration"
