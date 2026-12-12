@@ -176,18 +176,18 @@ app.post('/api/track', trackingLimit, async (req, res, next) => {
   }
 });
 
-app.get('/api/admin/session', adminReadLimit, requireAdmin, (req, res) => {
+app.get('/api/admin/session', requireAdmin, adminReadLimit, (req, res) => {
   res.json({ success: true, data: { uid: req.admin.uid, role: 'admin' } });
 });
 
-app.get('/api/admin/orders', adminReadLimit, requireAdmin, async (_req, res, next) => {
+app.get('/api/admin/orders', requireAdmin, adminReadLimit, async (_req, res, next) => {
   try {
     const snapshot = await db.collection('orders').orderBy('createdAt', 'desc').limit(500).get();
     res.json({ success: true, data: snapshot.docs.map((doc) => toUiOrder(doc.id, doc.data())) });
   } catch (error) { next(error); }
 });
 
-app.get('/api/admin/orders/:id', adminReadLimit, requireAdmin, async (req, res, next) => {
+app.get('/api/admin/orders/:id', requireAdmin, adminReadLimit, async (req, res, next) => {
   try {
     const doc = await db.collection('orders').doc(req.params.id).get();
     if (!doc.exists) return res.status(404).json({ error: 'Order not found.' });
@@ -195,7 +195,7 @@ app.get('/api/admin/orders/:id', adminReadLimit, requireAdmin, async (req, res, 
   } catch (error) { next(error); }
 });
 
-app.patch('/api/admin/orders/:id/status', adminReadLimit, requireAdmin, async (req, res, next) => {
+app.patch('/api/admin/orders/:id/status', requireAdmin, adminReadLimit, async (req, res, next) => {
   try {
     const status = cleanText(req.body?.status, 40);
     if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid order status.' });
