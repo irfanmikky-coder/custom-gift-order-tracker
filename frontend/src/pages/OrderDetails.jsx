@@ -86,7 +86,7 @@ function OrderDetails() {
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <h1 style={{ marginBottom: 0 }}>Order {order.id}</h1>
+        <h1 style={{ marginBottom: 0 }}>Order {order.orderId || order.id}</h1>
         <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--bg-glass)', padding: '0.75rem 1.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
           <label style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Update Status:</label>
           <select 

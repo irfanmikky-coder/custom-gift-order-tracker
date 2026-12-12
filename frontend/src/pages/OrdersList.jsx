@@ -42,30 +42,30 @@ function OrdersList() {
   const handleExportCSV = () => {
     if (orders.length === 0) return;
     
-    // Headers
     const headers = ['Order ID', 'Customer', 'Phone', 'Product', 'Status', 'Date'];
-    
-    // Rows
-    const rows = filteredAndSortedOrders.map(o => [
-      o.id,
-      `"${o.customerName}"`,
+    const csvCell = (value) => {
+      let safe = String(value ?? '').replace(/[\r\n]+/g, ' ');
+      if (/^[\t ]*[=+\-@]/.test(safe)) safe = "'" + safe;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const rows = filteredAndSortedOrders.map((o) => [
+      o.orderId || o.id,
+      o.customerName,
       o.phoneNumber || 'N/A',
-      `"${o.product}"`,
+      o.product,
       o.status,
       new Date(o.createdAt).toLocaleDateString()
     ]);
-    
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + headers.join(",") + "\n" 
-      + rows.map(e => e.join(",")).join("\n");
-      
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `orders_export_${new Date().getTime()}.csv`);
+    const csvContent = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'orders_export_' + Date.now() + '.csv';
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success('Orders exported to CSV!');
   };
 
@@ -177,7 +177,7 @@ function OrdersList() {
               ) : (
                 filteredAndSortedOrders.map(order => (
                   <tr key={order.id}>
-                    <td style={{ fontWeight: 600 }}>{order.id}</td>
+                    <td style={{ fontWeight: 600 }}>{order.orderId || order.id}</td>
                     <td>{order.customerName}</td>
                     <td style={{ color: 'var(--text-secondary)' }}>{order.phoneNumber || 'N/A'}</td>
                     <td>{order.product}</td>
