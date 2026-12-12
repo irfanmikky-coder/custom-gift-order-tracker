@@ -16,7 +16,7 @@ export default function AdminLogin() {
     setBusy(true);
     try {
       await signIn(email.trim(), password);
-      await api.getOrders(); // Backend verifies the UID allowlist.
+      await api.verifyAdmin(); // Backend verifies the UID allowlist.
       toast.success('Administrator signed in.');
       navigate('/admin', { replace: true });
     } catch (error) {
