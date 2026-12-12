@@ -50,4 +50,4 @@ No database reset is required. Existing customer orders should remain in the cur
 
 Code and CI checks are prepared on the security branch. The latest confirmed full CI run passed on commit 614b8afbd5805f7040251ecea0e0799082e4378e; later changes after that run are limited to the Netlify Node runtime pin, Firebase public-config fallback, and documentation and should be included in the next CI run.
 
-The live production site is not yet certified. The remaining blocker is the private Netlify Functions environment configuration and the subsequent end-to-end deploy-preview verification.
+The Netlify Deploy Preview for commit d849ddd1829f296a12ce16b43bdc2af4bd42e252 is marked ready, and CI is green. The live production site is not yet certified. The remaining blocker is the private Netlify Functions environment configuration and end-to-end verification of the authenticated/admin/customer flows.
