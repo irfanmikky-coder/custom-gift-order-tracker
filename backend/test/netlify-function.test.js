@@ -59,7 +59,7 @@ class MemoryFirestore {
   }
 }
 
-function event(path, { method = 'GET', body, token, origin = 'https://gifttrack.example.netlify.app' } = {}) {
+function event(path, { method = 'GET', body, rawBody, token, origin = 'https://gifttrack.example.netlify.app' } = {}) {
   return {
     path: '/.netlify/functions/api' + path,
     httpMethod: method,
@@ -67,7 +67,7 @@ function event(path, { method = 'GET', body, token, origin = 'https://gifttrack.
       origin,
       ...(token ? { authorization: 'Bearer ' + token } : {})
     },
-    body: body === undefined ? null : JSON.stringify(body),
+    body: rawBody !== undefined ? rawBody : (body === undefined ? null : JSON.stringify(body)),
     isBase64Encoded: false
   };
 }
@@ -149,4 +149,16 @@ test('Netlify function protects administrator routes and checks the UID allowlis
   const ok = await handler(event('/admin/session', { token: 'admin-token' }));
   assert.equal(ok.statusCode, 200);
   assert.deepEqual(JSON.parse(ok.body).data, { uid: 'admin-uid', role: 'admin' });
+});
+
+test('Netlify function rejects malformed and oversized JSON bodies', async () => {
+  const handler = createHandler({
+    db: new MemoryFirestore(),
+    auth: {},
+    env: { ALLOWED_ORIGINS: 'https://gifttrack.example.netlify.app' }
+  });
+  const malformed = await handler(event('/orders', { method: 'POST', rawBody: '{' }));
+  assert.equal(malformed.statusCode, 400);
+  const oversized = await handler(event('/orders', { method: 'POST', rawBody: 'x'.repeat(20 * 1024 + 1) }));
+  assert.equal(oversized.statusCode, 413);
 });
