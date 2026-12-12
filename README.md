@@ -1,84 +1,41 @@
 # Custom Gift Order Tracker
 
-A full-stack web application for managing custom gift orders, monitoring production progress, and keeping order information organized.
+A React + Express + Firebase application for custom gift order intake and production tracking.
 
-## Features
+## Customer and administrator access
 
-- **Dashboard:** View order analytics and charts.
-- **Order management:** Create, view, and filter custom gift orders.
-- **Production tracking:** Follow each order's progress through its status timeline.
-- **CSV export:** Download order information for reporting.
-- **Print support:** Print individual order details.
+- Customers submit orders without creating an account.
+- Each new order receives a private, high-entropy tracking code shown once after submission.
+- Customers can use that code to view limited progress information only.
+- Administrators sign in with Firebase Authentication and are separately allowlisted by Firebase UID on the backend.
+- The browser never reads or writes Firestore directly. The backend uses Firebase Admin SDK.
 
-## Technology Stack
+## Project structure
 
-| Area | Technologies |
-|---|---|
-| Frontend | React 19, Vite, React Router |
-| Backend | Node.js, Express |
-| Database | Firebase Firestore |
-| Charts | Recharts |
-| Notifications and icons | React Hot Toast, Lucide React |
+- `frontend/`: React + Vite customer and admin interfaces.
+- `backend/`: Express API, Firebase Admin SDK integration and authorization.
+- `firestore.rules`: denies direct client access to Firestore.
+- `docs/SECURITY_IMPLEMENTATION.md`: setup, migration and verification notes.
 
-## Project Structure
+## Local development
 
-```text
-custom-gift-order-tracker/
-├── frontend/   # React + Vite application
-├── backend/    # Express server and health-check endpoint
-├── README.md
-├── README-Project.md
-└── DeploymentGuide.md
-```
+Prerequisites: Node.js 20+ and a Firebase project with Firestore and Email/Password Authentication enabled.
 
-## Getting Started
+1. Copy `frontend/.env.example` to `frontend/.env` and fill in the Firebase web configuration and API URL.
+2. Copy `backend/.env.example` to `backend/.env`. Configure a Firebase service-account JSON value, admin UID allowlist and allowed frontend origin. Keep backend secrets private.
+3. In `backend/`, run `npm install`, then `npm start`.
+4. In `frontend/`, run `npm install`, then `npm run dev`.
 
-### Prerequisites
+The backend uses `FIREBASE_SERVICE_ACCOUNT_JSON` for local service-account credentials or Application Default Credentials where configured. Never commit either credential form.
 
-- Node.js and npm
-- A Firebase project with Firestore enabled
+## Security notes
 
-### 1. Configure Firebase
+Read [SECURITY_IMPLEMENTATION.md](docs/SECURITY_IMPLEMENTATION.md) before configuring Firebase or hosting. In particular, do not apply Firestore rules until the backend service account is configured and verified. The Admin SDK bypasses Firestore client rules.
 
-Create a Firebase project and configure the frontend environment variables using the variable names documented in `frontend/.env.example`. Keep private credentials out of Git and never commit a real `.env` file.
+Existing legacy orders are retained and remain visible to allowlisted admins, but they do not have private tracking tokens. Do not generate replacement tokens for existing orders without independently verifying the customer.
 
-### 2. Start the frontend
+## Quality checks
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Frontend: `npm run build` and `npm run lint` from `frontend/`.
 
-### 3. Start the backend
-
-In a second terminal:
-
-```bash
-cd backend
-npm install
-npm start
-```
-
-The frontend and backend run as separate processes. Use the local URLs printed by the development server and backend when they start.
-
-## Build and Quality Checks
-
-From the frontend directory:
-
-```bash
-npm run build
-npm run lint
-```
-
-The backend package currently does not define an automated test suite.
-
-## Deployment
-
-Deployment instructions are maintained separately in [DeploymentGuide.md](./DeploymentGuide.md). This README describes local development and does not imply that a new deployment has been performed.
-
-## Project
-
-Created as a practical full-stack project to manage custom gift orders and production status.
-
-- **GitHub:** [irfanmikky-coder](https://github.com/irfanmikky-coder)
+Backend: `npm test` from `backend/`. Install dependencies with `npm install` after pulling changes so the backend lockfile can be refreshed for the Firebase Admin SDK dependency.

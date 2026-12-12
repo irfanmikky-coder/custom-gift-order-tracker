@@ -74,7 +74,7 @@ function OrderDetails() {
     <div className="order-details-page">
       {/* Top Navigation Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }} className="no-print">
-        <Link to="/orders" className="nav-link" style={{ display: 'inline-flex', padding: '0.5rem' }}>
+        <Link to="/admin/orders" className="nav-link" style={{ display: 'inline-flex', padding: '0.5rem' }}>
           <ArrowLeft size={18} />
           Back to Orders
         </Link>

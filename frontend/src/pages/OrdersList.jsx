@@ -188,7 +188,7 @@ function OrdersList() {
                     </td>
                     <td>{new Date(order.createdAt).toLocaleDateString()}</td>
                     <td>
-                      <Link to={`/orders/${order.id}`} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.875rem' }}>
+                      <Link to={`/admin/orders/${order.id}`} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.875rem' }}>
                         <Eye size={16} />
                         View
                       </Link>
