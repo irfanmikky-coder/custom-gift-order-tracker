@@ -19,7 +19,7 @@ export default function RequireAdmin() {
       }
       setChecking(true);
       try {
-        await api.getOrders();
+        await api.verifyAdmin();
         if (active) setAllowed(true);
       } catch (error) {
         if (active) {
