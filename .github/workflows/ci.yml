@@ -42,9 +42,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - name: Install backend dependencies
+      - name: Install backend dependencies and refresh lockfile
         run: npm install
         working-directory: backend
+      - name: Capture backend dependency audit
+        run: npm audit --json > npm-audit.json || true
+        working-directory: backend
+      - name: Upload generated backend lockfile and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-dependency-review
+          path: |
+            backend/package-lock.json
+            backend/npm-audit.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Check backend syntax
         run: npm test
         working-directory: backend
