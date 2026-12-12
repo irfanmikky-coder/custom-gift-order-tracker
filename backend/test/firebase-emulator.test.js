@@ -1,7 +1,9 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore } = require('firebase-admin/firestore');
 const { createApp } = require('../server');
 
 const projectId = process.env.GCLOUD_PROJECT || 'demo-gift-order-tracker';
@@ -38,9 +40,9 @@ before(async () => {
   process.env.ADMIN_UIDS = '';
   process.env.ALLOWED_ORIGINS = 'http://localhost:5173';
 
-  firebaseApp = admin.initializeApp({ projectId }, 'gift-tracker-emulator-tests');
-  auth = admin.auth(firebaseApp);
-  db = admin.firestore(firebaseApp);
+  firebaseApp = initializeApp({ projectId }, 'gift-tracker-emulator-tests');
+  auth = getAuth(firebaseApp);
+  db = getFirestore(firebaseApp);
 
   const adminEmail = 'admin-' + Date.now() + '@example.test';
   const customerEmail = 'customer-' + Date.now() + '@example.test';
