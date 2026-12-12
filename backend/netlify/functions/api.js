@@ -91,7 +91,14 @@ function createHandler(options = {}) {
 
       const rateKey = (prefix, max, windowMs) => rateLimited(prefix + ':' + ip, max, windowMs);
       const limited = (seconds) => seconds ? response(429, { error: 'Too many requests. Please try again later.' }, { ...headers, 'Retry-After': String(seconds) }) : null;
-      const body = event.body ? JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : {};
+      const rawBody = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : '';
+      if (Buffer.byteLength(rawBody, 'utf8') > 20 * 1024) return response(413, { error: 'Request body is too large.' }, headers);
+      let body = {};
+      if (rawBody) {
+        try { body = JSON.parse(rawBody); }
+        catch { return response(400, { error: 'Invalid JSON request body.' }, headers); }
+        if (!body || typeof body !== 'object') return response(400, { error: 'Invalid JSON request body.' }, headers);
+      }
 
       if (path === '/api/orders' && method === 'POST') {
         const blocked = limited(rateKey('create', 8, 15 * 60 * 1000));
