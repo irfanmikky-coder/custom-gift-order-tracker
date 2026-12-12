@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   frontend:
@@ -33,6 +33,8 @@ jobs:
         working-directory: frontend
 
   backend:
+    permissions:
+      contents: write
     name: Backend syntax check
     runs-on: ubuntu-latest
     steps:
