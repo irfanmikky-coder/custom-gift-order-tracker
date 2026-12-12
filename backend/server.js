@@ -176,6 +176,10 @@ app.post('/api/track', trackingLimit, async (req, res, next) => {
   }
 });
 
+app.get('/api/admin/session', adminReadLimit, requireAdmin, (req, res) => {
+  res.json({ success: true, data: { uid: req.admin.uid, role: 'admin' } });
+});
+
 app.get('/api/admin/orders', adminReadLimit, requireAdmin, async (_req, res, next) => {
   try {
     const snapshot = await db.collection('orders').orderBy('createdAt', 'desc').limit(500).get();
