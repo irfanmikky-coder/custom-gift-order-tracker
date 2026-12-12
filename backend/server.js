@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const crypto = require('node:crypto');
 const admin = require('firebase-admin');

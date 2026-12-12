@@ -38,4 +38,4 @@ Existing legacy orders are retained and remain visible to allowlisted admins, bu
 
 Frontend: `npm run build` and `npm run lint` from `frontend/`.
 
-Backend: `npm test` from `backend/`. Install dependencies with `npm install` after pulling changes so the backend lockfile can be refreshed for the Firebase Admin SDK dependency.
+Backend: `npm test` from `backend/` performs a Node.js syntax check. Install dependencies with `npm install` after pulling changes; this refreshes the backend lockfile for Firebase Admin SDK and dotenv. Firebase Emulator integration tests still need to be added.

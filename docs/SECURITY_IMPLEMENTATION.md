@@ -10,9 +10,9 @@
 
 ## Backend configuration
 
-Set these environment variables on the backend host:
+Install backend dependencies with `npm install`; the server loads local values from `backend/.env` through dotenv. Set these environment variables on the backend host:
 
-- FIREBASE_SERVICE_ACCOUNT_JSON: complete Firebase service-account JSON, stored as a private secret.
+- FIREBASE_SERVICE_ACCOUNT_JSON: complete Firebase service-account JSON, stored as a private secret. Grant the service account only the Firestore data access and Firebase Authentication verification permissions it needs (Cloud Datastore User and Firebase Authentication Admin, or your organization's approved equivalent).
 - ADMIN_UIDS: comma-separated Firebase Authentication UIDs permitted to administer orders.
 - ALLOWED_ORIGINS: exact frontend origins, comma-separated.
 - TRUST_PROXY=1 when hosted behind a trusted proxy.
@@ -55,3 +55,5 @@ The built-in rate limiter is process-local. For multiple backend instances, repl
 - Allowlisted admins can list orders and update only approved statuses.
 - Status changes are written transactionally with history.
 - Rate limits return 429.
+
+The current `npm test` command performs a Node.js syntax check. It is not a substitute for Firebase Emulator integration tests or a live security review.
