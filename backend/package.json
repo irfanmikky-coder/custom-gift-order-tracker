@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "npm run test:unit",
-    "test:unit": "node --test test/server.test.js",
+    "test:unit": "node --test test/server.test.js test/netlify-function.test.js",
     "test:integration": "node --test test/firebase-emulator.test.js"
   },
   "engines": {
