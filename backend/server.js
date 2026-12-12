@@ -2,28 +2,30 @@ require('dotenv').config();
 
 const express = require('express');
 const crypto = require('node:crypto');
-const admin = require('firebase-admin');
+const { applicationDefault, cert, getApps, initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore } = require('firebase-admin/firestore');
 
 const PORT = Number(process.env.PORT || 5000);
 const STATUSES = ['Design Received', 'Client Approval', 'Printing/Engraving', 'Packaging', 'Quality Check', 'Dispatch', 'Delivered'];
 
 function initializeFirebaseAdmin() {
-  if (admin.apps.length) return;
+  if (getApps().length) return;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (raw) {
     const serviceAccount = JSON.parse(raw);
     if (serviceAccount.private_key) serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
-    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+    initializeApp({ credential: cert(serviceAccount) });
     return;
   }
-  admin.initializeApp({ credential: admin.credential.applicationDefault() });
+  initializeApp({ credential: applicationDefault() });
 }
 
 function createApp(options = {}) {
   if (!options.db || !options.auth) initializeFirebaseAdmin();
   const app = express();
-  const db = options.db || admin.firestore();
-  const auth = options.auth || admin.auth();
+  const db = options.db || getFirestore();
+  const auth = options.auth || getAuth();
 
   app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
