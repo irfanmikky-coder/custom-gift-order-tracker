@@ -2,50 +2,52 @@
 
 ## Scope
 
-This audit covers the proposed security branch `security/firestore-access-control`. It does not certify the live production site or authorize a production cutover.
+This audit covers the proposed security branch security/firestore-access-control and its free Netlify Functions deployment path. It does not certify the live production site until hosting secrets, Firebase IAM, and end-to-end production checks are completed.
 
 ## Implemented controls
 
-- Customer order creation is handled by the Express API; browser clients no longer write directly to Firestore.
-- New customer tracking codes are generated with cryptographically secure randomness. Only SHA-256 hashes are persisted.
-- Public tracking responses expose order progress fields only and omit customer contact information and private notes.
-- Administrator endpoints require a Firebase ID token and a server-side `ADMIN_UIDS` allowlist check.
-- ID-token verification checks revocation; the backend service account should have Firestore data access (Cloud Datastore User) and Firebase Authentication Viewer for the read-only user lookup used by revocation checking. It must not receive Firebase Authentication Admin.
-- Firestore client rules deny all direct client reads and writes.
-- Input validation, response headers, origin allowlisting, request-size limits, rate limits, and transactional status-history updates are implemented.
-- CI uses lockfile-based installs, frontend lint/build, backend unit tests, Firebase Emulator integration tests, and an npm audit threshold. CI does not auto-fix dependencies or commit changes.
+- Customer order creation and tracking run through a trusted API. The production Netlify path is implemented as a serverless function; the Express server remains available for local development and standalone hosting.
+- New tracking codes use cryptographically secure randomness. Only SHA-256 hashes are stored.
+- Public tracking responses expose progress fields only and omit customer contact details and private notes.
+- Administrator endpoints require a Firebase ID token, revocation checking, and a server-side ADMIN_UIDS allowlist.
+- Firestore browser rules deny direct client reads and writes. Firebase Admin SDK server access bypasses those client rules.
+- Input validation, response security headers, origin allowlisting, request-size limits in the Express runtime, rate limits, and transactional status-history updates are implemented.
+- CI includes frontend lint/build, backend unit tests, dependency audit, and Firebase Auth/Firestore Emulator integration tests.
+- The Netlify function has its own tests for health, origin rejection, order validation, tracking privacy, and admin UID authorization.
 
-## Important compatibility and operational notes
+## Compatibility and operational notes
 
-- The currently published Netlify frontend is the legacy direct-Firestore app. Applying the restrictive rules before the replacement frontend/backend cutover would break its database access.
-- Legacy orders remain visible to administrators through the backend, but they do not contain tracking-code hashes. Customers cannot use the new tracking flow for those old records. Do not issue replacement codes without independently verifying each customer.
-- The in-memory rate limiter is per process. Use a shared rate-limit store before scaling to multiple backend instances.
-- Production CORS must contain the exact deployed frontend origin.
-- Backend credentials and the admin UID allowlist must be stored only as private backend environment variables. Never commit service-account JSON or private keys.
-- The Firebase web API key is public client configuration; restrict it to the intended APIs and web origins where practical. It is not a substitute for server-side authorization.
+- The currently published production Netlify frontend is the legacy direct-Firestore application. Do not apply the restrictive rules until the replacement frontend and API are live and verified together.
+- Legacy orders remain visible to allowlisted administrators, but they do not contain tracking-code hashes. Customers cannot use the new tracking flow for old records. Do not issue replacement codes without independently verifying customers.
+- The built-in rate limiter is in-memory and per function instance; it is not a global shared counter.
+- The production function requires private runtime environment variables FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_UIDS, and ALLOWED_ORIGINS. Never put these in Git or frontend VITE_* variables.
+- The public Firebase web configuration for the existing project is included as a frontend default and may be overridden by VITE_FIREBASE_* variables.
+- The admin orders endpoint currently returns at most 500 latest records. If the database grows beyond that, implement cursor pagination before treating the admin list as complete.
 
-## External setup state last confirmed by the project owner
+## External setup status last checked
 
 - Firebase Email/Password sign-in is enabled.
 - The backend service account has Cloud Datastore User and Firebase Authentication Viewer roles.
-- No service-account key was generated or shared in chat.
-- No Render backend service had been created.
-- The existing Netlify site had no environment variables configured.
-- Production Firestore rules were not changed as part of this work.
+- No service-account JSON key was generated or shared in chat.
+- The existing Netlify site has a production URL, but private function runtime variables still need to be configured.
+- Render Blueprint creation was blocked by a payment-information requirement. The free Netlify Functions route was added as the alternative.
+- Production Firestore rules and customer records have not been changed by this security branch work.
 
-Reconfirm all hosting and IAM state immediately before any cutover; dashboard state may have changed since it was last checked.
+## Cutover checklist
 
-## Cutover gate — not yet complete
+1. Add FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_UIDS, and ALLOWED_ORIGINS to the Netlify site's Functions runtime environment. Keep the service-account JSON private.
+2. Confirm the Deploy Preview build succeeds and /api/health returns status ok.
+3. Verify customer order creation, one-time tracking-code display, tracking privacy, admin login, non-admin denial, admin list/detail/status updates, and origin rejection.
+4. Confirm the replacement production frontend is active before applying restrictive Firestore rules.
+5. Apply the checked-in firestore.rules only to the intended Firebase project after the replacement is verified.
+6. Re-test the production site and confirm existing orders remain available.
 
-Before production release, an authorized operator must:
+## Data handling
 
-1. Create/configure the backend service on Render from the reviewed branch.
-2. Add the service-account JSON, exact administrator UID allowlist, and exact frontend origin as private backend variables.
-3. Configure the Netlify replacement build with the Firebase public web config and the backend API URL.
-4. Verify backend health, admin sign-in, non-admin denial, customer order creation, one-time tracking-code display, tracking privacy, admin listing/status updates, and CORS using the deployed services.
-5. Verify anonymous Firestore client access is denied using the intended Firebase project.
-6. Only after those checks, obtain explicit project-owner approval before merging, deploying the replacement frontend, or applying restrictive production Firestore rules.
+No database reset is required. Existing customer orders should remain in the current Firestore orders collection. Do not delete production records as a deployment shortcut.
 
-## Approval boundary
+## Release status
 
-This branch is prepared for review and deployment preparation only. No production merge, deployment, live Firestore rules change, or customer-data migration is authorized by this document.
+Code and CI checks are prepared on the security branch. The latest confirmed full CI run passed on commit 614b8afbd5805f7040251ecea0e0799082e4378e; later changes after that run are limited to the Netlify Node runtime pin, Firebase public-config fallback, and documentation and should be included in the next CI run.
+
+The live production site is not yet certified. The remaining blocker is the private Netlify Functions environment configuration and the subsequent end-to-end deploy-preview verification.
