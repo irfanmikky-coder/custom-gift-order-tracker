@@ -31,7 +31,7 @@ function OrdersList() {
         setOrders(res.data);
       } catch (err) {
         console.error(err);
-        setError('Failed to load orders. Please try again.');
+        setError(err?.message || 'Failed to load orders. Please try again.');
       } finally {
         setLoading(false);
       }
@@ -78,9 +78,9 @@ function OrdersList() {
   const filteredAndSortedOrders = orders
     .filter(order => {
       const matchesSearch = 
-        order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.product.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (order.customerName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (order.id || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (order.product || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (order.phoneNumber && order.phoneNumber.includes(searchTerm));
         
       const matchesStatus = statusFilter === 'All' || order.status === statusFilter;
