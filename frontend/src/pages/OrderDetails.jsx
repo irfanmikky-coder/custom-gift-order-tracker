@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import StatusTimeline from '../components/StatusTimeline';
-import { ArrowLeft, User, Package, Calendar, Clock, History, Printer, Phone, Truck, Mail, FileText } from 'lucide-react';
+import { ArrowLeft, User, Package, Calendar, Clock, History, Printer, Phone, Truck, Mail, FileText, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const WORKFLOW_STATUSES = [
@@ -17,6 +17,7 @@ const WORKFLOW_STATUSES = [
 
 function OrderDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,7 +31,7 @@ function OrderDetails() {
         setOrder(res.data);
       } catch (err) {
         console.error(err);
-        setError('Failed to load order details.');
+        setError(err?.message || 'Failed to load order details.');
       } finally {
         setLoading(false);
       }
@@ -62,6 +63,20 @@ function OrderDetails() {
     window.print();
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm('Permanently delete this order? This action cannot be undone.')) return;
+    setUpdating(true);
+    try {
+      await api.deleteOrder(id);
+      toast.success('Order deleted successfully.');
+      navigate('/orders');
+    } catch (err) {
+      console.error('Failed to delete order', err);
+      toast.error(err?.message || 'Failed to delete order.');
+      setUpdating(false);
+    }
+  };
+
   if (loading) return <div>Loading order details...</div>;
   if (error) return <div style={{ color: '#ef4444', padding: '1rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-md)' }}>{error}</div>;
   if (!order) return <div>Order not found</div>;
@@ -78,10 +93,16 @@ function OrderDetails() {
           <ArrowLeft size={18} />
           Back to Orders
         </Link>
-        <button className="btn btn-secondary" onClick={handlePrint} style={{ display: 'inline-flex', gap: '0.5rem', padding: '0.5rem 1rem' }}>
-          <Printer size={18} />
-          Print Order
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button className="btn btn-secondary" onClick={handlePrint} style={{ display: 'inline-flex', gap: '0.5rem', padding: '0.5rem 1rem' }}>
+            <Printer size={18} />
+            Print Order
+          </button>
+          <button className="btn btn-secondary" onClick={handleDelete} disabled={updating} style={{ display: 'inline-flex', gap: '0.5rem', padding: '0.5rem 1rem', color: '#ef4444' }}>
+            <Trash2 size={18} />
+            Delete Order
+          </button>
+        </div>
       </div>
 
       {/* Header */}
