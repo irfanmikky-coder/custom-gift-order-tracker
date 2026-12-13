@@ -42,6 +42,8 @@ custom-gift-order-tracker/
 
 Create a Firebase project and configure the frontend environment variables using the variable names documented in `frontend/.env.example`. Keep private credentials out of Git and never commit a real `.env` file.
 
+The app requires Google sign-in. Firestore access is limited to the verified administrator email configured in `firestore.rules`. The root `firebase.json` configures the sign-in provider and rules; add any new hosting domain to Firebase Authentication's authorized domains before signing in from it.
+
 ### 2. Start the frontend
 
 ```bash
@@ -82,3 +84,4 @@ Deployment instructions are maintained separately in [DeploymentGuide.md](./Depl
 Created as a practical full-stack project to manage custom gift orders and production status.
 
 - **GitHub:** [irfanmikky-coder](https://github.com/irfanmikky-coder)
+

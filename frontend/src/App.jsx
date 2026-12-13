@@ -1,12 +1,17 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { LayoutDashboard, PlusCircle, List, Settings } from 'lucide-react';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { LayoutDashboard, PlusCircle, List, LogOut, Package } from 'lucide-react';
+import { auth } from './firebase';
 import Dashboard from './pages/Dashboard';
 import CreateOrder from './pages/CreateOrder';
 import OrdersList from './pages/OrdersList';
 import OrderDetails from './pages/OrderDetails';
 
-function Sidebar() {
+const AUTHORIZED_EMAIL = 'irfanmikky@gmail.com';
+
+function Sidebar({ user, onSignOut }) {
   const location = useLocation();
 
   const navItems = [
@@ -34,21 +39,91 @@ function Sidebar() {
           </Link>
         ))}
       </nav>
-      <div style={{ marginTop: 'auto' }}>
-        <Link to="#" className="nav-link">
-          <Settings size={20} />
-          Settings
-        </Link>
+      <div className="sidebar-account">
+        <span className="sidebar-account-label">Signed in as</span>
+        <span className="sidebar-account-email" title={user.email}>{user.email}</span>
+        <button type="button" className="nav-link sidebar-sign-out" onClick={onSignOut}>
+          <LogOut size={20} />
+          Sign out
+        </button>
       </div>
     </aside>
   );
 }
 
+function SignIn({ error, onSignIn, signingIn }) {
+  return (
+    <main className="auth-screen">
+      <section className="glass-card auth-card">
+        <div className="auth-brand-icon"><Package size={28} /></div>
+        <p className="auth-eyebrow">Private order workspace</p>
+        <h1>Welcome to GiftTrack</h1>
+        <p className="auth-description">Sign in with {AUTHORIZED_EMAIL} to view and manage customer orders.</p>
+        {error && <div className="auth-error" role="alert">{error}</div>}
+        <button type="button" className="btn btn-primary auth-sign-in" onClick={onSignIn} disabled={signingIn}>
+          {signingIn ? 'Opening Google sign in…' : 'Continue with Google'}
+        </button>
+      </section>
+    </main>
+  );
+}
+
 function App() {
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => onAuthStateChanged(auth, async (currentUser) => {
+    if (!currentUser) {
+      setUser(null);
+      setAuthReady(true);
+      return;
+    }
+
+    if (currentUser.email?.toLowerCase() !== AUTHORIZED_EMAIL || !currentUser.emailVerified) {
+      setUser(null);
+      setAuthError(`This Google account is not authorized. Sign in as ${AUTHORIZED_EMAIL}.`);
+      await signOut(auth);
+      setAuthReady(true);
+      return;
+    }
+
+    setAuthError('');
+    setUser(currentUser);
+    setAuthReady(true);
+  }), []);
+
+  const handleSignIn = async () => {
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      if (error.code === 'auth/unauthorized-domain') {
+        setAuthError('This website is not authorized for Firebase sign in. Contact the GiftTrack administrator.');
+      } else if (error.code !== 'auth/popup-closed-by-user') {
+        setAuthError('Google sign in failed. Please try again.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  if (!authReady) {
+    return <main className="auth-screen"><p className="auth-loading">Checking secure session…</p></main>;
+  }
+
+  if (!user) {
+    return <SignIn error={authError} onSignIn={handleSignIn} signingIn={signingIn} />;
+  }
+
   return (
     <Router>
       <div className="app-container">
-        <Sidebar />
+        <Sidebar user={user} onSignOut={() => signOut(auth)} />
         <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="animate-fade-in" style={{ flex: 1 }}>
             <Routes>
@@ -79,3 +154,4 @@ function App() {
 }
 
 export default App;
+

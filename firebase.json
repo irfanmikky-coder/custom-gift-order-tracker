@@ -1,0 +1,19 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "GiftTrack",
+        "supportEmail": "irfanmikky@gmail.com",
+        "authorizedRedirectUris": [
+          "https://customer-gift-order-tracker.firebaseapp.com/__/auth/handler",
+          "https://custom-gift-order-tracker.netlify.app",
+          "http://localhost"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
+
