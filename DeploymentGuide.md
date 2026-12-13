@@ -2,6 +2,16 @@
 
 This guide covers deploying the frontend to Netlify and the backend to Render.
 
+## Firebase security setup
+
+The repository root contains `firebase.json` and `firestore.rules`. From the repository root, deploy the Google sign-in provider and Firestore rules with:
+
+```bash
+firebase deploy --only auth,firestore
+```
+
+The app is restricted to the verified Google account `irfanmikky@gmail.com`. If the Netlify site uses a different domain, add that domain in Firebase Console under **Authentication → Settings → Authorized domains**. Keep the access rules restricted to the administrator; do not replace them with a public test rule.
+
 ## 1. Backend Deployment (Render)
 
 1. Create a [Render](https://render.com/) account.
@@ -33,9 +43,11 @@ This guide covers deploying the frontend to Netlify and the backend to Render.
    - `VITE_FIREBASE_STORAGE_BUCKET`
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
+- Confirm the deployed domain `custom-gift-order-tracker.netlify.app` is authorized in Firebase Authentication.
 6. Click **Deploy site**.
 
 ## Verification
 - Visit the Netlify frontend URL to ensure the UI loads.
 - Test creating a mock order to verify Firebase connection.
 - Visit your Render URL `/api/health` to confirm the backend is running.
+

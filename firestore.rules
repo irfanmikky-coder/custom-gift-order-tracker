@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isGiftTrackAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'irfanmikky@gmail.com';
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'customerName', 'phoneNumber', 'email', 'productType',
+          'status', 'estimatedDeliveryDate', 'designNotes', 'additionalNotes',
+          'createdAt', 'updatedAt', 'history'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'customerName', 'phoneNumber', 'email', 'productType',
+          'status', 'estimatedDeliveryDate', 'designNotes', 'additionalNotes',
+          'createdAt', 'updatedAt', 'history'
+        ])
+        && data.orderId is string
+        && data.customerName is string
+        && data.phoneNumber is string
+        && data.email is string
+        && data.productType is string
+        && data.status in [
+          'Design Received', 'Client Approval', 'Printing/Engraving',
+          'Packaging', 'Quality Check', 'Dispatch', 'Delivered'
+        ]
+        && data.estimatedDeliveryDate is string
+        && data.designNotes is string
+        && data.additionalNotes is string
+        && data.createdAt is string
+        && data.updatedAt is string
+        && data.history is list;
+    }
+
+    match /orders/{orderId} {
+      allow read, delete: if isGiftTrackAdmin();
+      allow create: if isGiftTrackAdmin() && isValidOrder(request.resource.data);
+      allow update: if isGiftTrackAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'history', 'updatedAt'])
+        && request.resource.data.status in [
+          'Design Received', 'Client Approval', 'Printing/Engraving',
+          'Packaging', 'Quality Check', 'Dispatch', 'Delivered'
+        ]
+        && request.resource.data.history is list
+        && request.resource.data.updatedAt is string;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
