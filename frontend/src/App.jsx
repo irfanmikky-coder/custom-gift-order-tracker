@@ -1,12 +1,16 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { LayoutDashboard, PlusCircle, List, Settings } from 'lucide-react';
+import { Toaster, toast } from 'react-hot-toast';
+import { LayoutDashboard, PlusCircle, List, LogOut } from 'lucide-react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth } from './firebase';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import CreateOrder from './pages/CreateOrder';
 import OrdersList from './pages/OrdersList';
 import OrderDetails from './pages/OrderDetails';
 
-function Sidebar() {
+function Sidebar({ user }) {
   const location = useLocation();
 
   const navItems = [
@@ -14,6 +18,15 @@ function Sidebar() {
     { path: '/orders/create', label: 'Create Order', icon: <PlusCircle size={20} /> },
     { path: '/orders', label: 'Orders List', icon: <List size={20} /> },
   ];
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error('GiftTrack sign-out failed:', error);
+      toast.error('Could not sign out. Please try again.');
+    }
+  };
 
   return (
     <aside className="sidebar">
@@ -34,47 +47,65 @@ function Sidebar() {
           </Link>
         ))}
       </nav>
-      <div style={{ marginTop: 'auto' }}>
-        <Link to="#" className="nav-link">
-          <Settings size={20} />
-          Settings
-        </Link>
+      <div className="sidebar-account">
+        <span className="sidebar-email" title={user?.email || ''}>{user?.email || 'Administrator'}</span>
+        <button type="button" className="nav-link signout-link" onClick={handleSignOut}>
+          <LogOut size={20} />
+          Sign out
+        </button>
       </div>
     </aside>
   );
 }
 
 function App() {
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser || null);
+    });
+    return unsubscribe;
+  }, []);
+
   return (
-    <Router>
-      <div className="app-container">
-        <Sidebar />
-        <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="animate-fade-in" style={{ flex: 1 }}>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/orders/create" element={<CreateOrder />} />
-              <Route path="/orders/:id" element={<OrderDetails />} />
-              <Route path="/orders" element={<OrdersList />} />
-            </Routes>
-          </div>
-          <footer className="no-print" style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-            <p>Custom Gift Order Fulfillment & Design Status Tracker - Paper Plane Internship Project</p>
-          </footer>
-        </main>
-      </div>
-      <Toaster 
-        position="bottom-right" 
-        toastOptions={{ 
-          style: { 
-            background: 'var(--bg-glass)', 
+    <>
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: 'var(--bg-glass)',
             backdropFilter: 'blur(10px)',
-            color: 'var(--text-primary)', 
-            border: '1px solid rgba(255,255,255,0.1)' 
-          } 
-        }} 
+            color: 'var(--text-primary)',
+            border: '1px solid rgba(255,255,255,0.1)'
+          }
+        }}
       />
-    </Router>
+      {user === undefined ? (
+        <main className="auth-loading">Checking secure session…</main>
+      ) : user ? (
+        <Router>
+          <div className="app-container">
+            <Sidebar user={user} />
+            <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
+              <div className="animate-fade-in" style={{ flex: 1 }}>
+                <Routes>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/orders/create" element={<CreateOrder />} />
+                  <Route path="/orders/:id" element={<OrderDetails />} />
+                  <Route path="/orders" element={<OrdersList />} />
+                </Routes>
+              </div>
+              <footer className="no-print" style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+                <p>Custom Gift Order Fulfillment &amp; Design Status Tracker - Paper Plane Internship Project</p>
+              </footer>
+            </main>
+          </div>
+        </Router>
+      ) : (
+        <Login />
+      )}
+    </>
   );
 }
 
