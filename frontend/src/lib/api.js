@@ -27,7 +27,14 @@ const mapToUI = (docId, data) => ({
   history: Array.isArray(data.history) ? data.history : []
 });
 
-const normalizeDate = (value) => {\n  if (!value) return '';\n  if (typeof value?.toDate === 'function') return value.toDate().toISOString();\n  const date = new Date(value);\n  return Number.isFinite(date.getTime()) ? date.toISOString() : '';\n};\n\nconst toTimestamp = (value) => {
+const normalizeDate = (value) => {
+  if (!value) return '';
+  if (typeof value?.toDate === 'function') return value.toDate().toISOString();
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : '';
+};
+
+const toTimestamp = (value) => {
   if (!value) return 0;
   if (typeof value?.toDate === 'function') return value.toDate().getTime();
   const timestamp = new Date(value).getTime();
