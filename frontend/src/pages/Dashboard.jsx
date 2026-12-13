@@ -18,7 +18,7 @@ function Dashboard() {
         setOrders(res.data);
       } catch (err) {
         console.error(err);
-        setError('Failed to load dashboard data. Please try again.');
+        setError(err?.message || 'Failed to load dashboard data. Please try again.');
       } finally {
         setLoading(false);
       }
