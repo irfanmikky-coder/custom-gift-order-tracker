@@ -1,40 +1,60 @@
 import { db } from '../firebase';
-import { collection, getDocs, getDoc, addDoc, updateDoc, doc, deleteDoc, query, orderBy } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getDoc,
+  addDoc,
+  updateDoc,
+  doc,
+  deleteDoc
+} from 'firebase/firestore';
 
 const ordersCollection = collection(db, 'orders');
 
-// Helper to map Firestore data to UI expected format while adhering to requested schema
-const mapToUI = (docId, data) => {
-  return {
-    id: docId,
-    orderId: data.orderId,
-    customerName: data.customerName,
-    phoneNumber: data.phoneNumber,
-    customerEmail: data.email || data.customerEmail, // Fallback for safety
-    product: data.productType || data.product,
-    status: data.status,
-    deliveryDate: data.estimatedDeliveryDate || data.deliveryDate,
-    designNotes: data.designNotes || '',
-    additionalNotes: data.additionalNotes || '',
-    createdAt: data.createdAt,
-    updatedAt: data.updatedAt,
-    history: data.history || []
-  };
+const mapToUI = (docId, data) => ({
+  id: docId,
+  orderId: data.orderId || docId,
+  customerName: data.customerName || '',
+  phoneNumber: data.phoneNumber || '',
+  customerEmail: data.email || data.customerEmail || '',
+  product: data.productType || data.product || '',
+  status: data.status || 'Design Received',
+  deliveryDate: data.estimatedDeliveryDate || data.deliveryDate || '',
+  designNotes: data.designNotes || '',
+  additionalNotes: data.additionalNotes || '',
+  createdAt: data.createdAt || '',
+  updatedAt: data.updatedAt || '',
+  history: Array.isArray(data.history) ? data.history : []
+});
+
+const toTimestamp = (value) => {
+  if (!value) return 0;
+  if (typeof value?.toDate === 'function') return value.toDate().getTime();
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+
+const firebaseError = (action, err) => {
+  console.error(`Firebase error while ${action}:`, err);
+  const code = err?.code ? ` (${err.code})` : '';
+  const message = err?.message || 'Unknown Firebase error';
+  return new Error(`${action}: ${message}${code}`, { cause: err });
 };
 
 export const api = {
   async getOrders() {
     try {
-      const q = query(ordersCollection, orderBy('createdAt', 'desc'));
-      const snapshot = await getDocs(q);
-      const data = snapshot.docs.map(doc => mapToUI(doc.id, doc.data()));
+      // Sort in the client so older documents without createdAt are not silently omitted.
+      const snapshot = await getDocs(ordersCollection);
+      const data = snapshot.docs
+        .map((item) => mapToUI(item.id, item.data()))
+        .sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt));
       return { success: true, data };
     } catch (err) {
-      console.error("Error fetching orders:", err);
-      throw new Error('Failed to fetch orders from Firebase', { cause: err });
+      throw firebaseError('Failed to fetch orders from Firestore', err);
     }
   },
-  
+
   async getOrderById(id) {
     try {
       const docRef = doc(db, 'orders', id);
@@ -42,84 +62,70 @@ export const api = {
       if (!docSnap.exists()) throw new Error('Order not found');
       return { success: true, data: mapToUI(docSnap.id, docSnap.data()) };
     } catch (err) {
-      console.error("Error fetching order:", err);
-      throw new Error('Failed to fetch order', { cause: err });
+      throw firebaseError('Failed to fetch order', err);
     }
   },
-  
+
   async createOrder(orderData) {
     try {
-      // Generate a custom order ID
-      const orderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
       const now = new Date().toISOString();
-      
       const newOrder = {
-        orderId,
-        customerName: orderData.customerName,
-        phoneNumber: orderData.phoneNumber,
-        email: orderData.customerEmail || '',
-        productType: orderData.product,
+        orderId: `ORD-${Date.now().toString(36).toUpperCase()}`,
+        customerName: orderData.customerName.trim(),
+        phoneNumber: orderData.phoneNumber.trim(),
+        email: (orderData.customerEmail || '').trim(),
+        productType: orderData.product.trim(),
         status: 'Design Received',
         estimatedDeliveryDate: orderData.deliveryDate,
-        designNotes: orderData.designNotes || '',
-        additionalNotes: orderData.additionalNotes || '',
+        designNotes: (orderData.designNotes || '').trim(),
+        additionalNotes: (orderData.additionalNotes || '').trim(),
         createdAt: now,
         updatedAt: now,
-        history: [
-          { status: 'Design Received', timestamp: now, message: 'Order created' }
-        ]
+        history: [{ status: 'Design Received', timestamp: now, message: 'Order created' }]
       };
 
       const docRef = await addDoc(ordersCollection, newOrder);
       return { success: true, data: mapToUI(docRef.id, newOrder) };
     } catch (err) {
-      console.error("Error creating order:", err);
-      throw new Error('Failed to create order', { cause: err });
+      throw firebaseError('Failed to create order', err);
     }
   },
-  
+
   async updateOrderStatus(id, status) {
     try {
       const docRef = doc(db, 'orders', id);
       const docSnap = await getDoc(docRef);
       if (!docSnap.exists()) throw new Error('Order not found');
-      
+
       const currentData = docSnap.data();
-      const oldStatus = currentData.status;
+      const oldStatus = currentData.status || 'Unknown';
       const now = new Date().toISOString();
-      
-      const history = currentData.history || [];
-      history.push({
-        status,
-        timestamp: now,
-        message: `Status changed from ${oldStatus} to ${status}`
-      });
-      
+      const history = Array.isArray(currentData.history) ? currentData.history : [];
       const updates = {
         status,
-        history,
+        history: [
+          ...history,
+          { status, timestamp: now, message: `Status changed from ${oldStatus} to ${status}` }
+        ],
         updatedAt: now
       };
-      
+
       await updateDoc(docRef, updates);
-      
-      // Merge updates for immediate UI return
-      const updatedData = { ...currentData, ...updates };
-      return { success: true, data: mapToUI(docSnap.id, updatedData) };
+      return {
+        success: true,
+        data: mapToUI(docSnap.id, { ...currentData, ...updates })
+      };
     } catch (err) {
-      console.error("Error updating status:", err);
-      throw new Error('Failed to update status', { cause: err });
+      throw firebaseError('Failed to update order status', err);
     }
   },
 
   async deleteOrder(id) {
     try {
-      const docRef = doc(db, 'orders', id);
-      await deleteDoc(docRef);
+      await deleteDoc(doc(db, 'orders', id));
       return { success: true };
     } catch (err) {
-      console.error("Error deleting order:", err);
-      throw new Error('Failed to delete order', { cause: err });
+      throw firebaseError('Failed to delete order', err);
     }
   }
 };
