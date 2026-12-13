@@ -19,15 +19,15 @@ const mapToUI = (docId, data) => ({
   customerEmail: data.email || data.customerEmail || '',
   product: data.productType || data.product || '',
   status: data.status || 'Design Received',
-  deliveryDate: data.estimatedDeliveryDate || data.deliveryDate || '',
+  deliveryDate: normalizeDate(data.estimatedDeliveryDate || data.deliveryDate),
   designNotes: data.designNotes || '',
   additionalNotes: data.additionalNotes || '',
-  createdAt: data.createdAt || '',
-  updatedAt: data.updatedAt || '',
+  createdAt: normalizeDate(data.createdAt),
+  updatedAt: normalizeDate(data.updatedAt),
   history: Array.isArray(data.history) ? data.history : []
 });
 
-const toTimestamp = (value) => {
+const normalizeDate = (value) => {\n  if (!value) return '';\n  if (typeof value?.toDate === 'function') return value.toDate().toISOString();\n  const date = new Date(value);\n  return Number.isFinite(date.getTime()) ? date.toISOString() : '';\n};\n\nconst toTimestamp = (value) => {
   if (!value) return 0;
   if (typeof value?.toDate === 'function') return value.toDate().getTime();
   const timestamp = new Date(value).getTime();
