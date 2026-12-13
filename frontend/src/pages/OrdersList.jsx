@@ -40,32 +40,36 @@ function OrdersList() {
   }, []);
 
   const handleExportCSV = () => {
-    if (orders.length === 0) return;
-    
-    // Headers
+    if (filteredAndSortedOrders.length === 0) {
+      toast.error('There are no orders to export.');
+      return;
+    }
+
+    const escapeCell = (value) => {
+      let text = String(value ?? '');
+      // Prevent spreadsheet formula injection in exported customer-entered fields.
+      if (/^[\\s]*[=+@\\-]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const headers = ['Order ID', 'Customer', 'Phone', 'Product', 'Status', 'Date'];
-    
-    // Rows
-    const rows = filteredAndSortedOrders.map(o => [
-      o.id,
-      `"${o.customerName}"`,
-      o.phoneNumber || 'N/A',
-      `"${o.product}"`,
-      o.status,
-      new Date(o.createdAt).toLocaleDateString()
+    const rows = filteredAndSortedOrders.map((order) => [
+      order.orderId || order.id,
+      order.customerName,
+      order.phoneNumber || 'N/A',
+      order.product,
+      order.status,
+      order.createdAt ? new Date(order.createdAt).toLocaleDateString() : ''
     ]);
-    
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + headers.join(",") + "\n" 
-      + rows.map(e => e.join(",")).join("\n");
-      
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `orders_export_${new Date().getTime()}.csv`);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCell).join(',')).join('\\r\\n');
+    const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `orders_export_${Date.now()}.csv`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
+    URL.revokeObjectURL(url);
     toast.success('Orders exported to CSV!');
   };
 
